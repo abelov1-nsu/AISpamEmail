@@ -1,0 +1,6 @@
+{
+  "spam1.eml":     {"label": "spam"},
+  "legit1.eml":    {"label": "legitimate"},
+  "ai_letter.eml": {"label": "ai_assisted", "ai_spans": [[120, 540], [900, 1100]]},
+  "ai_part.eml":   {"label": "partially_ai", "ai_segment_types": ["greeting", "body"]}
+}
