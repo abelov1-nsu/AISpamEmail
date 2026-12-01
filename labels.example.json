@@ -1,0 +1,10 @@
+{
+  "_comment": "Ground truth для метрик. email_id = имя .eml файла. label нужен для AUC-ROC; ai_spans или ai_segment_types — для IoU. Метки: human_spam/ai_spam/partially_ai/legit или spam/phishing/legitimate/ai_assisted.",
+
+  "discount_offer.eml":   {"label": "human_spam"},
+  "bank_verify.eml":      {"label": "phishing"},
+  "lecture_notes.eml":    {"label": "legit"},
+
+  "ai_newsletter.eml":    {"label": "ai_assisted", "ai_spans": [[120, 540], [900, 1100]]},
+  "ai_mixed_letter.eml":  {"label": "partially_ai", "ai_segment_types": ["greeting", "body"]}
+}
