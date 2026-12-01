@@ -20,7 +20,12 @@ from typing import Any, Optional
 import numpy as np
 from sklearn.metrics import roc_auc_score, roc_curve
 
-# Метки датасета, которые считаем "AI-контентом" (см. dataset/scripts/predict_email.py)
+# Метки датасета. В проекте встречаются два варианта нейминга:
+#   build_dataset.py:  human_spam / ai_spam / partially_ai / legit
+#   application.py:    spam / phishing / legitimate / ai_assisted
+# Наборы "позитивных" меток для каждой задачи принимают оба варианта.
+SPAM_LABELS = {"spam", "human_spam"}
+PHISHING_LABELS = {"phishing"}
 AI_LABELS = {"ai_assisted", "ai_spam", "partially_ai", "ai"}
 
 
@@ -43,7 +48,8 @@ def roc_auc_report(
     """Считает ROC-AUC по списку отчётов analyze_dataset().
 
     results — список dict (asdict(AnalysisResult)) из analysis_results/*.json
-    labels  — {email_id: {"label": "spam"|"phishing"|"legitimate"|"ai_assisted", ...}}
+    labels  — {email_id: {"label": "human_spam"|"ai_spam"|"partially_ai"|"legit"
+                          или "spam"|"phishing"|"legitimate"|"ai_assisted", ...}}
 
     Возвращает dict вида:
         {
@@ -58,8 +64,8 @@ def roc_auc_report(
     """
     # (имя задачи, score-функция, множество меток ground truth = "позитив")
     tasks = {
-        "spam": ("spam_score", {"spam"}),
-        "phishing": ("phishing_score", {"phishing"}),
+        "spam": ("spam_score", SPAM_LABELS),
+        "phishing": ("phishing_score", PHISHING_LABELS),
         "ai": ("ai_assisted_score", AI_LABELS),
     }
 
