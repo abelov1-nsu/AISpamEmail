@@ -12,16 +12,21 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=Path("analysis_results"), help="Directory for JSON results")
     parser.add_argument("--demo", action="store_true", help="Run built-in synthetic examples")
     parser.add_argument("--use-ai", action="store_true", help="Enable Open WebUI segmentation + AI judge")
+    parser.add_argument(
+        "--labels",
+        type=Path,
+        default=None,
+        help="Optional labels.json with ground truth; enables AUC-ROC and segmentation IoU in metrics.json",
+    )
     args = parser.parse_args()
     if args.demo:
         run_demo(use_ai=args.use_ai)
         return 0
     if args.dataset is None:
         parser.error("use --demo or --dataset <directory>")
-    analyze_dataset(args.dataset, args.output, use_ai=args.use_ai)
+    analyze_dataset(args.dataset, args.output, use_ai=args.use_ai, labels_path=args.labels)
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
