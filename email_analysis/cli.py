@@ -18,13 +18,24 @@ def main() -> int:
         default=None,
         help="Optional labels.json with ground truth; enables AUC-ROC and segmentation IoU in metrics.json",
     )
+    parser.add_argument(
+        "--emailnet-dir",
+        type=Path,
+        default=None,
+        help="Path to EmailNet model directory (best.pt + vocab.json + config.json)",
+    )
     args = parser.parse_args()
     if args.demo:
-        run_demo(use_ai=args.use_ai)
+        run_demo(use_ai=args.use_ai, emailnet_dir=args.emailnet_dir)
         return 0
     if args.dataset is None:
         parser.error("use --demo or --dataset <directory>")
-    analyze_dataset(args.dataset, args.output, use_ai=args.use_ai, labels_path=args.labels)
+    analyze_dataset(
+        args.dataset,
+        args.output,
+        use_ai=args.use_ai,
+        emailnet_dir=args.emailnet_dir,
+    )
     return 0
 
 

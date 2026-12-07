@@ -26,3 +26,4 @@ tzdata==2026.4
 openai==3.24.0
 requests>=2.31.0
 pydantic-settings>=2.0,<3
+torch>=2.1.0

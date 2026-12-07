@@ -25,7 +25,11 @@ try:
 except ImportError:
     HAS_AI_CLIENT = False
 
-
+try:
+    from ai_text import EmailNetPredictor
+    HAS_EMAILNET = True
+except ImportError:
+    HAS_EMAILNET = False
 # ============================================================
 # Configuration
 # ============================================================
@@ -968,8 +972,12 @@ class HeaderAnalyzer:
 
 class EmailAnalyzer:
 
-    def __init__(self, use_ai: bool = False, ai_client: Any = None):
-
+    def __init__(
+            self,
+            use_ai: bool = False,
+            ai_client: Any = None,
+            emailnet_dir: str | Path | None = None,
+    ):
         self.html_analyzer = HTMLAnalyzer()
         self.url_analyzer = URLAnalyzer()
         self.style_analyzer = StylometryAnalyzer()
@@ -978,11 +986,16 @@ class EmailAnalyzer:
 
         self.spam_analyzer = SpamAnalyzer()
         self.phishing_analyzer = PhishingAnalyzer()
-        self.ai_analyzer = ExperimentalAIAnalyzer()
+        self.ai_analyzer = ExperimentalAIAnalyzer()  # оставляем как fallback
 
         self.header_analyzer = HeaderAnalyzer()
 
-        # Open WebUI (segmentation + AI judge)
+        # EmailNet (локальная модель)
+        self.emailnet = None
+        if emailnet_dir and HAS_EMAILNET:
+            self.emailnet = EmailNetPredictor(emailnet_dir)
+
+        # Open WebUI (segmentation + AI judge) — опционально
         self.use_ai = use_ai and HAS_AI_CLIENT
         self.ai_client = ai_client
         if self.use_ai and self.ai_client is None:
@@ -1082,28 +1095,34 @@ class EmailAnalyzer:
             urls
         )
 
-        ai_signals = self.ai_analyzer.analyze(
-            text,
-            style,
-            repetition,
-            cta
-        )
+        # ----------------------------------------------------
+        # AI signals / score
+        # ----------------------------------------------------
+        if self.emailnet is not None:
+            en = self.emailnet.predict(text)
+            ai_score = float(en["probability_ai"])
+            ai_signals = [
+                Signal(
+                    name="emailnet_probability",
+                    value=ai_score,
+                    weight=1.0,
+                    explanation=(
+                        f"EmailNet P(AI)={ai_score:.3f}, "
+                        f"chunks={en['chunks']}, chars={en['characters']}"
+                    ),
+                )
+            ]
+        else:
+            # старое поведение (эвристики)
+            ai_signals = self.ai_analyzer.analyze(text, style, repetition, cta)
+            ai_score = self.score_signals(ai_signals)
 
         # ----------------------------------------------------
         # Scores
         # ----------------------------------------------------
-
-        spam_score = self.score_signals(
-            spam_signals
-        )
-
-        phishing_score = self.score_signals(
-            phishing_signals
-        )
-
-        ai_score = self.score_signals(
-            ai_signals
-        )
+        spam_score = self.score_signals(spam_signals)
+        phishing_score = self.score_signals(phishing_signals)
+        # ai_score уже посчитан выше
 
         # ----------------------------------------------------
         # Overall judgement
@@ -1494,10 +1513,11 @@ def analyze_dataset(
     input_directory: Path,
     output_directory: Path,
     use_ai: bool = False,
+    emailnet_dir: str | Path | None = None,
 ):
 
     parser = EmailParser()
-    analyzer = EmailAnalyzer(use_ai=use_ai)
+    analyzer = EmailAnalyzer(use_ai=use_ai,emailnet_dir=emailnet_dir)
     loader = DatasetLoader()
 
     files = loader.load_directory(
@@ -1622,9 +1642,8 @@ def analyze_dataset(
 # Synthetic test
 # ============================================================
 
-def run_demo(use_ai: bool = False):
-
-    analyzer = EmailAnalyzer(use_ai=use_ai)
+def run_demo(use_ai: bool = False, emailnet_dir: str | Path | None = None):
+    analyzer = EmailAnalyzer(use_ai=use_ai, emailnet_dir=emailnet_dir)
 
     examples = [
 
