@@ -14,7 +14,7 @@ class EmailNetPredictor:
         model_dir = Path(model_dir)
         self.config = json.loads((model_dir / "config.json").read_text(encoding="utf-8"))
         self.vocab = load_vocab(model_dir / "vocab.json")
-        ckpt = torch.load(model_dir / "best.pt", map_location=device, weights_only==False)
+        ckpt = torch.load(model_dir / "best.pt", map_location=device, weights_only=False)
         self.model = EmailNet(ckpt["vocab_size"])
         self.model.load_state_dict(ckpt["model_state"])
         self.model.to(device)
